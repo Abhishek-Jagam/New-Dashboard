@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOS Student Performance Dashboard</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div id="loadingOverlay">
+  <div class="spinner"></div>
+  <p>Loading student data…</p>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <div class="header-brand">
+      <div class="header-icon">🎓</div>
+      <div>
+        <h1>SOS Student Performance Dashboard</h1>
+        <p>Analyse scores, ranks, groups and school performance across years</p>
+      </div>
+    </div>
+
+    <div class="filters">
+      <div class="filter-group">
+        <label for="filterCity">City</label>
+        <select id="filterCity"><option value="">All Cities</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="filterStandard">Standard</label>
+        <select id="filterStandard"><option value="">All Standards</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="filterGroup">Group</label>
+        <select id="filterGroup"><option value="">All Groups</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="filterYear">Year</label>
+        <select id="filterYear"><option value="">All Years</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="filterGender">Gender</label>
+        <select id="filterGender"><option value="">All</option></select>
+      </div>
+      <button class="btn-reset" id="btnReset" title="Reset all filters">↺ Reset</button>
+    </div>
+  </div>
+</header>
+
+<!-- NAV TABS -->
+<nav class="tab-nav">
+  <div class="tab-nav-inner">
+    <button class="tab-btn active" data-tab="overview">📊 Overview</button>
+    <button class="tab-btn" data-tab="group">🔬 Group Analysis</button>
+    <button class="tab-btn" data-tab="school">🏫 School Analysis</button>
+    <button class="tab-btn" data-tab="growth">📈 Growth & Trends</button>
+    <button class="tab-btn" data-tab="students">👩‍🎓 Student Records</button>
+  </div>
+</nav>
+
+<main>
+
+  <!-- ══════════════════════════════════════════
+       TAB 1: OVERVIEW
+  ══════════════════════════════════════════ -->
+  <section id="tab-overview" class="tab-section active">
+
+    <p class="section-title">Overview</p>
+    <div class="kpi-grid">
+      <div class="kpi-card blue">
+        <div class="kpi-icon">👩‍🎓</div>
+        <div class="kpi-info">
+          <div class="kpi-label">Total Students</div>
+          <div class="kpi-value" id="kpiStudents">—</div>
+          <div class="kpi-sub">in current selection</div>
+        </div>
+      </div>
+      <div class="kpi-card orange">
+        <div class="kpi-icon">📊</div>
+        <div class="kpi-info">
+          <div class="kpi-label">Average Score</div>
+          <div class="kpi-value" id="kpiAvgScore">—</div>
+          <div class="kpi-sub">out of 165</div>
+        </div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-icon">🏆</div>
+        <div class="kpi-info">
+          <div class="kpi-label">Top Score</div>
+          <div class="kpi-value" id="kpiTopScore">—</div>
+          <div class="kpi-sub">highest in selection</div>
+        </div>
+      </div>
+      <div class="kpi-card purple">
+        <div class="kpi-icon">🏫</div>
+        <div class="kpi-info">
+          <div class="kpi-label">Total Schools</div>
+          <div class="kpi-value" id="kpiSchools">—</div>
+          <div class="kpi-sub">unique schools</div>
+        </div>
+      </div>
+    </div>
+
+    <p class="section-title">Charts &amp; Analysis</p>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title">Average Score by City</div><div class="chart-subtitle">How cities compare overall</div></div>
+          <span class="chart-badge blue">Bar Chart</span>
+        </div>
+        <div class="chart-container" style="height:260px"><canvas id="chartCity"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title">Top 10 Schools</div><div class="chart-subtitle">Ranked by average score</div></div>
+          <span class="chart-badge purple">Horizontal Bar</span>
+        </div>
+        <div class="chart-container" style="height:260px"><canvas id="chartSchool"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title">Achievement Distribution</div><div class="chart-subtitle">Share of students by award</div></div>
+          <span class="chart-badge orange">Doughnut</span>
+        </div>
+        <div class="chart-container" style="height:260px;display:flex;align-items:center;justify-content:center">
+          <canvas id="chartRank" style="max-height:240px;max-width:340px"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title">Standard-wise Avg Score</div><div class="chart-subtitle">Performance across class levels</div></div>
+          <span class="chart-badge green">Bar Chart</span>
+        </div>
+        <div class="chart-container" style="height:260px"><canvas id="chartStandard"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════
+       TAB 2: GROUP ANALYSIS
+  ══════════════════════════════════════════ -->
+  <section id="tab-group" class="tab-section">
+    <p class="section-title">Group-wise Analysis</p>
+
+    <!-- Group KPI Cards -->
+    <div id="groupKpiGrid" class="group-kpi-grid"></div>
+
+    <div class="charts-grid" style="margin-top:20px">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title">Avg Score by Group</div><div class="chart-subtitle">Comparison across all groups</div></div>
+          <span class="chart-badge blue">Bar Chart</span>
+        </div>
+        <div class="chart-container" style="height:280px"><canvas id="chartGroupAvg"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title">Student Count by Group</div><div class="chart-subtitle">Participation distribution</div></div>
+          <span class="chart-badge purple">Doughnut</span>
+        </div>
+        <div class="chart-container" style="height:280px;display:flex;align-items:center;justify-content:center">
+          <canvas id="chartGroupDist" style="max-height:260px;max-width:380px"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title">Group Performance Over Years</div><div class="chart-subtitle">Year-on-year avg score per group</div></div>
+          <span class="chart-badge green">Line Chart</span>
+        </div>
+        <div class="chart-container" style="height:280px"><canvas id="chartGroupYearly"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title">Gender Split by Group</div><div class="chart-subtitle">Male vs Female participation</div></div>
+          <span class="chart-badge orange">Stacked Bar</span>
+        </div>
+        <div class="chart-container" style="height:280px"><canvas id="chartGroupGender"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════
+       TAB 3: SCHOOL ANALYSIS
+  ══════════════════════════════════════════ -->
+  <section id="tab-school" class="tab-section">
+    <p class="section-title">School-wise Analysis</p>
+
+    <div class="school-selector-bar">
+      <div class="filter-group">
+        <label for="schoolPicker">Select School</label>
+        <select id="schoolPicker" style="min-width:300px"><option value="">— Choose a School —</option></select>
+      </div>
+      <div id="schoolKpiMini" class="school-kpi-mini"></div>
+    </div>
+
+    <div class="charts-grid" style="margin-top:20px">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title">All Schools — Avg Score</div><div class="chart-subtitle">Ranked by performance</div></div>
+          <span class="chart-badge blue">Horizontal Bar</span>
+        </div>
+        <div class="chart-container" style="height:360px"><canvas id="chartAllSchools"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title" id="schoolDetailTitle">School Detail</div><div class="chart-subtitle">Score over years for selected school</div></div>
+          <span class="chart-badge purple">Line Chart</span>
+        </div>
+        <div class="chart-container" style="height:360px"><canvas id="chartSchoolDetail"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title">School — Group Breakdown</div><div class="chart-subtitle">Avg score per group for selected school</div></div>
+          <span class="chart-badge green">Bar Chart</span>
+        </div>
+        <div class="chart-container" style="height:280px"><canvas id="chartSchoolGroup"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title">School — Standard Breakdown</div><div class="chart-subtitle">Avg score per standard for selected school</div></div>
+          <span class="chart-badge orange">Bar Chart</span>
+        </div>
+        <div class="chart-container" style="height:280px"><canvas id="chartSchoolStd"></canvas></div>
+      </div>
+    </div>
+
+    <!-- School leaderboard table -->
+    <div class="table-card" style="margin-top:20px">
+      <div class="table-toolbar">
+        <div class="table-toolbar-left"><h2>School Leaderboard</h2><p id="schoolTableCount">— schools</p></div>
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="schoolSearch" placeholder="Search school…" />
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="schoolTable">
+          <thead><tr>
+            <th data-col="rank">Rank</th>
+            <th data-col="name">School Name</th>
+            <th data-col="city">City</th>
+            <th data-col="students">Students</th>
+            <th data-col="avg2023">Avg 2023</th>
+            <th data-col="avg2024">Avg 2024</th>
+            <th data-col="avg2025">Avg 2025</th>
+            <th data-col="avgAll">Avg All</th>
+            <th data-col="growth">YoY Growth</th>
+          </tr></thead>
+          <tbody id="schoolTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════
+       TAB 4: GROWTH & TRENDS
+  ══════════════════════════════════════════ -->
+  <section id="tab-growth" class="tab-section">
+    <p class="section-title">Growth &amp; Trends</p>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title">Overall Avg Score — Year on Year</div><div class="chart-subtitle">How the program has grown</div></div>
+          <span class="chart-badge blue">Line Chart</span>
+        </div>
+        <div class="chart-container" style="height:280px"><canvas id="chartGrowthOverall"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title">Participation Growth</div><div class="chart-subtitle">Number of students per year</div></div>
+          <span class="chart-badge green">Bar Chart</span>
+        </div>
+        <div class="chart-container" style="height:280px"><canvas id="chartParticipation"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title">City Growth Rate</div><div class="chart-subtitle">Avg score improvement 2023→2025</div></div>
+          <span class="chart-badge orange">Bar Chart</span>
+        </div>
+        <div class="chart-container" style="height:280px"><canvas id="chartCityGrowth"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div><div class="chart-title">Score Distribution</div><div class="chart-subtitle">Histogram of scores in selection</div></div>
+          <span class="chart-badge purple">Histogram</span>
+        </div>
+        <div class="chart-container" style="height:280px"><canvas id="chartHistogram"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Individual Student Growth -->
+    <div class="table-card" style="margin-top:24px">
+      <div class="table-toolbar">
+        <div class="table-toolbar-left">
+          <h2>Student Performance Across Years</h2>
+          <p>Students who participated in multiple years</p>
+        </div>
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="studentGrowthSearch" placeholder="Search student name…" />
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="studentGrowthTable">
+          <thead><tr>
+            <th>Student Name</th>
+            <th>School</th>
+            <th>City</th>
+            <th>Group</th>
+            <th>Score 2023</th>
+            <th>Score 2024</th>
+            <th>Score 2025</th>
+            <th>Growth</th>
+            <th>Trend</th>
+          </tr></thead>
+          <tbody id="studentGrowthBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════
+       TAB 5: STUDENT RECORDS
+  ══════════════════════════════════════════ -->
+  <section id="tab-students" class="tab-section">
+    <div class="table-card">
+      <div class="table-toolbar">
+        <div class="table-toolbar-left">
+          <h2>Student Records</h2>
+          <p id="rowCount">— students</p>
+        </div>
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="tableSearch" placeholder="Search name, school, city…" />
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="dataTable">
+          <thead><tr>
+            <th data-col="School Name">School Name <span class="sort-icon">↕</span></th>
+            <th data-col="School City">City <span class="sort-icon">↕</span></th>
+            <th data-col="Name">Student Name <span class="sort-icon">↕</span></th>
+            <th data-col="Standard">Std <span class="sort-icon">↕</span></th>
+            <th data-col="Group">Group <span class="sort-icon">↕</span></th>
+            <th data-col="Year">Year <span class="sort-icon">↕</span></th>
+            <th data-col="Score">Score <span class="sort-icon">↕</span></th>
+            <th data-col="Rank">Rank <span class="sort-icon">↕</span></th>
+            <th data-col="Achievement">Achievement <span class="sort-icon">↕</span></th>
+          </tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  SOS Student Performance Dashboard &nbsp;·&nbsp; 2023 · 2024 · 2025 &nbsp;·&nbsp; Built with Chart.js
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
